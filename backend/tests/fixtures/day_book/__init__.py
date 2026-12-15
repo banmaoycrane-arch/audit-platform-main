@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "day_book"
+AUDIT_API_SAMPLE_CSV = Path(__file__).resolve().parent / "audit_api_sample.csv"
 
 PREAMBLE_ROWS = [
     ["序时账"],
