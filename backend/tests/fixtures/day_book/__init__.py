@@ -106,3 +106,23 @@ def write_voucher_serpentine_tsv(path: Path) -> Path:
     lines = ["\t".join(row) for row in build_voucher_serpentine_rows()]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return path
+
+
+# 与 test_audit_day_book_api 中断言一致：3 张凭证、6 条分录、借贷各 75000、期间 2026-01。
+AUDIT_DAY_BOOK_API_SAMPLE_ROWS = [
+    HEADER_ROW,
+    ["记-001", "2026-01-03", "收到客户货款", "1002", "银行存款", "12000", "0", "客户A"],
+    ["记-001", "2026-01-03", "冲减应收账款", "1122", "应收账款", "0", "12000", "客户A"],
+    ["记-002", "2026-01-15", "采购原材料", "1403", "原材料", "30000", "0", "供应商B"],
+    ["记-002", "2026-01-15", "应付账款", "2202", "应付账款", "0", "30000", "供应商B"],
+    ["记-003", "2026-01-20", "支付工资", "2211", "应付职工薪酬", "33000", "0", ""],
+    ["记-003", "2026-01-20", "银行存款", "1002", "银行存款", "0", "33000", ""],
+]
+
+
+def write_audit_day_book_api_sample_csv(path: Path) -> Path:
+    """生成序时簿 API 集成测试用 CSV（不依赖已 gitignore 的 backend/samples）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = AUDIT_DAY_BOOK_API_SAMPLE_ROWS
+    path.write_text("\n".join(",".join(row) for row in rows) + "\n", encoding="utf-8-sig")
+    return path
