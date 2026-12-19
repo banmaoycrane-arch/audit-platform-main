@@ -32,6 +32,16 @@ DATA_ROWS = [
     ["记-001", "2026-01-03", "冲减应收账款", "1122", "应收账款", "0", "12000", "客户A"],
 ]
 
+# 序时簿 API 集成测试：3 张凭证、6 行分录，借贷合计均为 75000（2026-01）
+API_INTEGRATION_DATA_ROWS = [
+    ["记-001", "2026-01-03", "收到客户货款", "1002", "银行存款", "12000", "0", "客户A"],
+    ["记-001", "2026-01-03", "冲减应收账款", "1122", "应收账款", "0", "12000", "客户A"],
+    ["记-002", "2026-01-10", "支付供应商货款", "2202", "应付账款", "25000", "0", "供应商B"],
+    ["记-002", "2026-01-10", "银行付款", "1002", "银行存款", "0", "25000", "供应商B"],
+    ["记-003", "2026-01-15", "销售收款", "1002", "银行存款", "38000", "0", "客户C"],
+    ["记-003", "2026-01-15", "确认收入", "6001", "主营业务收入", "0", "38000", "客户C"],
+]
+
 FOOTER_ROWS = [
     ["合计", "", "", "", "", "12000", "12000", ""],
     ["", "", "", "", "", "", "", ""],
@@ -63,6 +73,23 @@ def build_daybook_rows() -> list[list[str]]:
     padded_preamble = [row + [""] * (width - len(row)) for row in PREAMBLE_ROWS]
     padded_footer = [row + [""] * (width - len(row)) for row in FOOTER_ROWS]
     return [*padded_preamble, HEADER_ROW, *DATA_ROWS, *padded_footer]
+
+
+def build_api_integration_daybook_rows() -> list[list[str]]:
+    """扁平表头 CSV（无 preamble），供 test_audit_day_book_api 使用。"""
+    return [HEADER_ROW, *API_INTEGRATION_DATA_ROWS]
+
+
+def write_daybook_api_integration_csv(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = build_api_integration_daybook_rows()
+    path.write_text("\n".join(",".join(row) for row in rows) + "\n", encoding="utf-8-sig")
+    return path
+
+
+def api_integration_daybook_sample_path() -> Path:
+    """仓库内固定路径，避免依赖 gitignore 的 backend/samples/。"""
+    return Path(__file__).resolve().parent / "daybook-api-sample.csv"
 
 
 def write_daybook_csv(path: Path) -> Path:
