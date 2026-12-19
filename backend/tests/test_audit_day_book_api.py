@@ -13,8 +13,8 @@
 
 创建日期：2026-07-02
 """
-import os
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -31,6 +31,16 @@ from app.models.ledger import Ledger
 from app.models.team import Team
 
 from tests.conftest import register_auth_headers
+from tests.fixtures.day_book import api_integration_daybook_sample_path, write_daybook_api_integration_csv
+
+
+@pytest.fixture
+def daybook_sample_path(tmp_path) -> Path:
+    """生成与历史 samples/daybook-sample.csv 等价的可重复序时簿样例。"""
+    committed = api_integration_daybook_sample_path()
+    if committed.is_file():
+        return committed
+    return write_daybook_api_integration_csv(tmp_path / "daybook-sample.csv")
 
 
 @pytest.fixture
@@ -134,14 +144,13 @@ class TestDayBookImport:
         assert data["source_type"] == "ledger_day_book"
         assert data["status"] == "created"
 
-    def test_upload_and_process_day_book(self, client):
+    def test_upload_and_process_day_book(self, client, daybook_sample_path):
         """测试完整的序时簿导入流程：上传文件 → 同步处理 → 验证结果。"""
         test_client, TestingSessionLocal = client
         ledger_id = _seed_ledger(TestingSessionLocal, test_client)
         _acknowledge_dimension_readiness(test_client, ledger_id)
 
-        daybook_path = os.path.join(os.path.dirname(__file__), "../samples/daybook-sample.csv")
-        assert os.path.exists(daybook_path), f"样例文件不存在: {daybook_path}"
+        daybook_path = daybook_sample_path
 
         create_response = test_client.post(
             "/api/import-jobs",
@@ -175,13 +184,13 @@ class TestDayBookImport:
         print("Process data:", process_data)
         assert process_data["report"]["total_entries"] == 6
 
-    def test_day_book_report(self, client):
+    def test_day_book_report(self, client, daybook_sample_path):
         """测试序时簿检测报告：验证跳号检测、借贷平衡、完整性评分。"""
         test_client, TestingSessionLocal = client
         ledger_id = _seed_ledger(TestingSessionLocal, test_client)
         _acknowledge_dimension_readiness(test_client, ledger_id)
 
-        daybook_path = os.path.join(os.path.dirname(__file__), "../samples/daybook-sample.csv")
+        daybook_path = daybook_sample_path
 
         create_response = test_client.post(
             "/api/import-jobs",
@@ -220,13 +229,13 @@ class TestDayBookImport:
         assert report["unbalanced_count"] == 0
         assert report["completeness_score"] == 100
 
-    def test_period_suggestion(self, client):
+    def test_period_suggestion(self, client, daybook_sample_path):
         """测试期间推荐功能。"""
         test_client, TestingSessionLocal = client
         ledger_id = _seed_ledger(TestingSessionLocal, test_client)
         _acknowledge_dimension_readiness(test_client, ledger_id)
 
-        daybook_path = os.path.join(os.path.dirname(__file__), "../samples/daybook-sample.csv")
+        daybook_path = daybook_sample_path
 
         create_response = test_client.post(
             "/api/import-jobs",
@@ -259,13 +268,13 @@ class TestDayBookImport:
         suggestion_data = suggestion_response.json()
         assert suggestion_data["detected_month"] == "2026-01"
 
-    def test_import_entries_created(self, client):
+    def test_import_entries_created(self, client, daybook_sample_path):
         """验证导入后的分录数据正确性。"""
         test_client, TestingSessionLocal = client
         ledger_id = _seed_ledger(TestingSessionLocal, test_client)
         _acknowledge_dimension_readiness(test_client, ledger_id)
 
-        daybook_path = os.path.join(os.path.dirname(__file__), "../samples/daybook-sample.csv")
+        daybook_path = daybook_sample_path
 
         create_response = test_client.post(
             "/api/import-jobs",
@@ -314,7 +323,7 @@ class TestDayBookImport:
         finally:
             db.close()
 
-    def test_audit_day_book_import(self, client):
+    def test_audit_day_book_import(self, client, daybook_sample_path):
         """测试审计模式序时簿导入（audit_day_book）。"""
         from app.models.project import Project
         from app.models.project_ledger import ProjectLedger
@@ -345,7 +354,7 @@ class TestDayBookImport:
         finally:
             db.close()
 
-        daybook_path = os.path.join(os.path.dirname(__file__), "../samples/daybook-sample.csv")
+        daybook_path = daybook_sample_path
 
         create_response = test_client.post(
             "/api/import-jobs",
