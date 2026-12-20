@@ -32,6 +32,15 @@ DATA_ROWS = [
     ["记-001", "2026-01-03", "冲减应收账款", "1122", "应收账款", "0", "12000", "客户A"],
 ]
 
+# 序时簿 API 集成测试：3 张凭证、6 条分录，借贷合计各 75,000 元
+AUDIT_DAY_BOOK_API_DATA_ROWS = [
+    *DATA_ROWS,
+    ["记-002", "2026-01-10", "支付供应商货款", "2202", "应付账款", "30000", "0", "供应商B"],
+    ["记-002", "2026-01-10", "银行存款付款", "1002", "银行存款", "0", "30000", "供应商B"],
+    ["记-003", "2026-01-15", "提现", "1001", "库存现金", "33000", "0", ""],
+    ["记-003", "2026-01-15", "银行存款减少", "1002", "银行存款", "0", "33000", ""],
+]
+
 FOOTER_ROWS = [
     ["合计", "", "", "", "", "12000", "12000", ""],
     ["", "", "", "", "", "", "", ""],
@@ -68,6 +77,26 @@ def build_daybook_rows() -> list[list[str]]:
 def write_daybook_csv(path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = build_daybook_rows()
+    path.write_text("\n".join(",".join(row) for row in rows) + "\n", encoding="utf-8-sig")
+    return path
+
+
+def build_audit_day_book_api_rows() -> list[list[str]]:
+    width = len(HEADER_ROW)
+    padded_preamble = [row + [""] * (width - len(row)) for row in PREAMBLE_ROWS]
+    footer = [
+        ["合计", "", "", "", "", "75000", "75000", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["制表人：张三", "", "", "", "", "", "", ""],
+    ]
+    padded_footer = [row + [""] * (width - len(row)) for row in footer]
+    return [*padded_preamble, HEADER_ROW, *AUDIT_DAY_BOOK_API_DATA_ROWS, *padded_footer]
+
+
+def write_audit_day_book_api_sample_csv(path: Path) -> Path:
+    """生成 test_audit_day_book_api 使用的序时簿样例（不依赖 gitignore 的 backend/samples）。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = build_audit_day_book_api_rows()
     path.write_text("\n".join(",".join(row) for row in rows) + "\n", encoding="utf-8-sig")
     return path
 
